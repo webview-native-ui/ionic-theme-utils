@@ -75,6 +75,7 @@ export const iosEnterAnimation = (baseEl: HTMLElement, opts: any = {}): Animatio
   // Use the same reference for placement, the callout and the animation origin.
   const anchor = reference === 'event' ? results.referenceCoordinates : anchorBounds;
 
+  const canShowCallout = !!arrowEl && !isReplace && !!anchor && size !== 'cover';
   const style = getComputedStyle(baseEl);
   const padding = size === 'cover' ? 0 : POPOVER_IOS_BODY_PADDING;
   const margin = size === 'cover' ? 0 : POPOVER_IOS_BODY_MARGIN;
@@ -87,7 +88,7 @@ export const iosEnterAnimation = (baseEl: HTMLElement, opts: any = {}): Animatio
     bottom,
     checkSafeAreaLeft,
     checkSafeAreaRight,
-    addPopoverBottomClass,
+    addPopoverBottomClass: above,
   } = calculateWindowAdjustment(
     side,
     results.top,
@@ -106,7 +107,7 @@ export const iosEnterAnimation = (baseEl: HTMLElement, opts: any = {}): Animatio
     {
       safeTop: parseFloat(style.getPropertyValue('--ion-safe-area-top')) || 0,
       safeBottom: parseFloat(style.getPropertyValue('--ion-safe-area-bottom')) || 0,
-      calloutGap: arrowEl && !isReplace && size !== 'cover' ? 5 : 0,
+      calloutGap: canShowCallout ? 5 : 0,
     },
   );
   // A replacing surface grows inward from the button's edge, not its center.
@@ -119,8 +120,7 @@ export const iosEnterAnimation = (baseEl: HTMLElement, opts: any = {}): Animatio
   const left = pane ? Math.max(paneLeft + paneMargin, Math.min(paneRight - paneMargin - contentWidth, preferredLeft)) : preferredLeft;
   const physicalSide = side === 'start' ? (isRTL ? 'right' : 'left') : side === 'end' ? (isRTL ? 'left' : 'right') : side;
   const horizontal = physicalSide === 'left' || physicalSide === 'right';
-  const above = addPopoverBottomClass;
-  const hasCallout = !!arrowEl && !isReplace && !!anchor && size !== 'cover' && bottom === undefined;
+  const hasCallout = canShowCallout && bottom === undefined;
   const contentOrigin = anchor
     ? `${anchor.left + anchor.width / 2 - left}px ${anchor.top + anchor.height / 2 - top}px`
     : `${originX} ${originY}`;
@@ -210,7 +210,7 @@ export const iosEnterAnimation = (baseEl: HTMLElement, opts: any = {}): Animatio
         baseEl.style.setProperty('--width', `${contentWidth}px`);
       }
 
-      if (addPopoverBottomClass) {
+      if (above) {
         baseEl.classList.add('popover-bottom');
       }
 

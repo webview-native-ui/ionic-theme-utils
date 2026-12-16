@@ -660,13 +660,12 @@ export const calculateWindowAdjustment = (
     const belowSpace = maxBottom - belowStart;
     const required = contentHeight + calloutGap;
     const preferAbove = side === 'top' || triggerTop + triggerHeight / 2 > bodyHeight / 2;
-    const fitsAbove = aboveSpace >= required;
-    const fitsBelow = belowSpace >= required;
-    const above = fitsAbove || fitsBelow ? fitsAbove && (preferAbove || !fitsBelow) : aboveSpace > belowSpace;
+    const fitsBoth = aboveSpace >= required && belowSpace >= required;
+    const above = fitsBoth ? preferAbove : aboveSpace > belowSpace;
 
     originY = above ? 'bottom' : 'top';
     addPopoverBottomClass = above;
-    if (fitsAbove || fitsBelow) {
+    if (Math.max(aboveSpace, belowSpace) >= required) {
       top = above ? aboveEnd - required : belowStart + calloutGap;
     } else {
       // Without a callout, pin both edges so ion-content can scroll in the larger space.
