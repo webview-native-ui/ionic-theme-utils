@@ -32,6 +32,48 @@ describe('popover utilities', () => {
     });
   });
 
+  describe('vertical placement', () => {
+    const place = (y: number, height: number, replace = true, safeTop = 0, safeBottom = 0, side: 'top' | 'bottom' = 'bottom') =>
+      calculateWindowAdjustment(
+        side,
+        side === 'bottom' ? y + 44 : y - height,
+        40,
+        5,
+        390,
+        844,
+        280,
+        height,
+        8,
+        'left',
+        'top',
+        { top: y, left: 40, width: 44, height: 44 },
+        undefined,
+        replace,
+        { safeTop, safeBottom, calloutGap: replace ? 0 : 5 },
+      );
+
+    it.each([300, 380, 400])('bounds a tall popover at y=%i even at or above the midpoint', (y) => {
+      expect(place(y, 760)).toMatchObject({ top: y, bottom: 5, addPopoverBottomClass: false });
+    });
+
+    it('uses the larger upper space and respects the top inset', () => {
+      expect(place(500, 760, true, 47, 34)).toMatchObject({ top: 52, bottom: 300, addPopoverBottomClass: true });
+    });
+
+    it('only limits height when the content exceeds the safe bottom edge', () => {
+      expect(place(300, 505, true, 47, 34)).toMatchObject({ top: 300, bottom: undefined });
+      expect(place(300, 506, true, 47, 34)).toMatchObject({ top: 300, bottom: 39 });
+    });
+
+    it('accounts for the callout when deciding whether to flip', () => {
+      expect(place(400, 360, false, 0, 34)).toMatchObject({ top: 27, bottom: undefined, originY: 'bottom' });
+    });
+
+    it('flips a top popover down when there is no room above', () => {
+      expect(place(60, 200, false, 47, 34, 'top')).toMatchObject({ top: 117, bottom: undefined, originY: 'top' });
+    });
+  });
+
   it.each([
     { isRTL: false, side: 'start' as const, left: 60, originX: 'right' },
     { isRTL: false, side: 'end' as const, left: 140, originX: 'left' },

@@ -612,8 +612,8 @@ export const calculateWindowAdjustment = (
   triggerCoordinates?: ReferenceCoordinates,
   eventElementRect?: DOMRect,
   isReplace: boolean = false,
+  { safeTop = 0, safeBottom = 0, calloutGap = 0 } = {},
 ): PopoverStyles => {
-  const triggerTop = triggerCoordinates ? triggerCoordinates.top + triggerCoordinates.height : bodyHeight / 2 - contentHeight / 2;
   const triggerHeight = triggerCoordinates ? triggerCoordinates.height : 0;
   let left = coordLeft;
   let top = !isReplace ? coordTop + POPOVER_IOS_BODY_MARGIN : coordTop - triggerHeight;
@@ -648,40 +648,29 @@ export const calculateWindowAdjustment = (
     originX = 'right';
   }
 
-  /**
-   * Adjust popover so it does not
-   * go off the top of the screen.
-   * If popover is on the left or the right of
-   * the trigger, then we should not adjust top
-   * margins.
-   */
-  const compareTop = triggerCoordinates ? triggerCoordinates.top + triggerCoordinates.height / 2 : bodyHeight / 2 - contentHeight / 2;
-  if (compareTop > bodyHeight / 2 && (side === 'top' || side === 'bottom')) {
-    if (triggerTop - contentHeight > 0) {
-      /**
-       * While we strive to align the popover with the trigger
-       * on smaller screens this is not always possible. As a result,
-       * we adjust the popover up so that it does not hang
-       * off the bottom of the screen. However, we do not want to move
-       * the popover up so much that it goes off the top of the screen.
-       *
-       * We chose 12 here so that the popover position looks a bit nicer as
-       * it is not right up against the edge of the screen.
-       */
-      if (!isReplace) {
-        top = Math.max(12, triggerTop - contentHeight - triggerHeight) - POPOVER_IOS_BODY_MARGIN;
-      } else {
-        top = Math.max(12, triggerTop - contentHeight);
-      }
-      originY = 'bottom';
-      addPopoverBottomClass = true;
+  if (triggerCoordinates && (side === 'top' || side === 'bottom')) {
+    const minTop = bodyPadding + safeTop;
+    const maxBottom = bodyHeight - bodyPadding - safeBottom;
+    const triggerTop = triggerCoordinates.top;
+    const triggerBottom = triggerTop + triggerHeight;
+    // A replacing popover includes the trigger in its available space.
+    const aboveEnd = Math.min(maxBottom, isReplace ? triggerBottom : triggerTop - POPOVER_IOS_BODY_MARGIN);
+    const belowStart = Math.max(minTop, isReplace ? triggerTop : triggerBottom + POPOVER_IOS_BODY_MARGIN);
+    const aboveSpace = aboveEnd - minTop;
+    const belowSpace = maxBottom - belowStart;
+    const required = contentHeight + calloutGap;
+    const preferAbove = side === 'top' || triggerTop + triggerHeight / 2 > bodyHeight / 2;
+    const fitsBoth = aboveSpace >= required && belowSpace >= required;
+    const above = fitsBoth ? preferAbove : aboveSpace > belowSpace;
 
-      /**
-       * If not enough room for popover to appear
-       * above trigger, then cut it off.
-       */
+    originY = above ? 'bottom' : 'top';
+    addPopoverBottomClass = above;
+    if (Math.max(aboveSpace, belowSpace) >= required) {
+      top = above ? aboveEnd - required : belowStart + calloutGap;
     } else {
-      bottom = bodyPadding;
+      // Without a callout, pin both edges so ion-content can scroll in the larger space.
+      top = above ? minTop : belowStart;
+      bottom = bodyHeight - (above ? aboveEnd : maxBottom);
     }
   }
 
