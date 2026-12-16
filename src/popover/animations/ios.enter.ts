@@ -75,6 +75,7 @@ export const iosEnterAnimation = (baseEl: HTMLElement, opts: any = {}): Animatio
   // Use the same reference for placement, the callout and the animation origin.
   const anchor = reference === 'event' ? results.referenceCoordinates : anchorBounds;
 
+  const style = getComputedStyle(baseEl);
   const padding = size === 'cover' ? 0 : POPOVER_IOS_BODY_PADDING;
   const margin = size === 'cover' ? 0 : POPOVER_IOS_BODY_MARGIN;
 
@@ -102,6 +103,11 @@ export const iosEnterAnimation = (baseEl: HTMLElement, opts: any = {}): Animatio
     results.referenceCoordinates,
     referenceSizeEl?.getBoundingClientRect(),
     isReplace,
+    {
+      safeTop: parseFloat(style.getPropertyValue('--ion-safe-area-top')) || 0,
+      safeBottom: parseFloat(style.getPropertyValue('--ion-safe-area-bottom')) || 0,
+      calloutGap: arrowEl && !isReplace && size !== 'cover' ? 5 : 0,
+    },
   );
   // A replacing surface grows inward from the button's edge, not its center.
   const preferredLeft =
@@ -113,11 +119,10 @@ export const iosEnterAnimation = (baseEl: HTMLElement, opts: any = {}): Animatio
   const left = pane ? Math.max(paneLeft + paneMargin, Math.min(paneRight - paneMargin - contentWidth, preferredLeft)) : preferredLeft;
   const physicalSide = side === 'start' ? (isRTL ? 'right' : 'left') : side === 'end' ? (isRTL ? 'left' : 'right') : side;
   const horizontal = physicalSide === 'left' || physicalSide === 'right';
-  const above = addPopoverBottomClass || physicalSide === 'top';
+  const above = addPopoverBottomClass;
   const hasCallout = !!arrowEl && !isReplace && !!anchor && size !== 'cover' && bottom === undefined;
-  const surfaceTop = hasCallout && !horizontal ? top + (above ? -5 : 5) : top;
   const contentOrigin = anchor
-    ? `${anchor.left + anchor.width / 2 - left}px ${anchor.top + anchor.height / 2 - surfaceTop}px`
+    ? `${anchor.left + anchor.width / 2 - left}px ${anchor.top + anchor.height / 2 - top}px`
     : `${originX} ${originY}`;
 
   const baseAnimation = createAnimation();
@@ -141,7 +146,7 @@ export const iosEnterAnimation = (baseEl: HTMLElement, opts: any = {}): Animatio
     baseEl.classList.add('ios-theme-callout');
     for (const layer of layers) {
       layer.style.left = `calc(${left - 32}px + var(--offset-x, 0))`;
-      layer.style.top = `calc(${surfaceTop - 32}px + var(--offset-y, 0))`;
+      layer.style.top = `calc(${top - 32}px + var(--offset-y, 0))`;
       const [originLeft, originTop] = contentOrigin.split(' ').map(parseFloat);
       layer.style.transformOrigin = `${originLeft + 32}px ${originTop + 32}px`;
     }
@@ -225,7 +230,7 @@ export const iosEnterAnimation = (baseEl: HTMLElement, opts: any = {}): Animatio
         leftValue = `${left}px${safeAreaRight}`;
       }
 
-      contentEl.style.setProperty('top', `calc(${surfaceTop}px + var(--offset-y, 0))`);
+      contentEl.style.setProperty('top', `calc(${top}px + var(--offset-y, 0))`);
       contentEl.style.setProperty('left', `calc(${leftValue} + var(--offset-x, 0))`);
       contentEl.style.setProperty('transform-origin', contentOrigin);
 
@@ -244,7 +249,7 @@ export const iosEnterAnimation = (baseEl: HTMLElement, opts: any = {}): Animatio
             rotation = physicalSide === 'left' ? 90 : -90;
           } else {
             arrowLeft = left + clamp(anchor.left + anchor.width / 2 - left, contentWidth) - 17;
-            arrowTop = above ? surfaceTop + contentHeight - 1 : surfaceTop - 13;
+            arrowTop = above ? top + contentHeight - 1 : top - 13;
             rotation = above ? 180 : 0;
           }
           arrowEl.style.setProperty('display', 'block');
